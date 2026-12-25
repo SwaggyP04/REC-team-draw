@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#f4f6fa">
+  <title>随机分组</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
+      color: #152239;
+      background: #f4f6fa;
+      --blue: #174edb;
+      --muted: #536383;
+      --line: #dce3ef;
+      --radius: 20px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; }
+    h1, h2, h3, p { margin: 0; }
+    textarea, button { font: inherit; }
+    [hidden] { display: none !important; }
+
+    main { width: min(100% - 32px, 1120px); margin: 0 auto; padding: 36px 0 44px; }
+    .masthead {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 24px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--line);
+      animation: enter 300ms ease-out both;
+    }
+    h1 { font-size: clamp(36px, 6vw, 56px); line-height: 1.12; letter-spacing: -.055em; font-weight: 800; }
+    .masthead p { margin-top: 10px; color: var(--muted); line-height: 1.65; }
+    .masthead .format {
+      margin-top: 0;
+      white-space: nowrap;
+      color: #1846b4;
+      background: #e9efff;
+      border: 1px solid #d6e2ff;
+      border-radius: 100px;
+      padding: 8px 14px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+    .panel {
+      min-width: 0;
+      padding: 20px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: white;
+      box-shadow: 0 8px 24px #23345f08;
+      animation: enter 320ms ease-out both;
+    }
+    .results { animation-delay: 45ms; }
+    .panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; margin-bottom: 16px; }
+    h2 { font-size: 19px; letter-spacing: -.025em; }
+    .count, .status { color: var(--muted); font-size: 13px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+    .count { white-space: nowrap; }
+    .results[data-drawn] .status { color: #1646b3; }
+
+    label { display: block; margin-bottom: 8px; font-size: 14px; font-weight: 700; }
+    textarea {
+      display: block;
+      width: 100%;
+      min-height: 210px;
+      padding: 13px 14px;
+      border: 1px solid #ccd7e9;
+      border-radius: 12px;
+      background: #fafcff;
+      color: inherit;
+      font-size: 16px;
+      line-height: 1.65;
+      resize: vertical;
+    }
+    textarea::placeholder { color: #60718e; }
+    :where(textarea, button):focus-visible { outline: 3px solid #4878fa; outline-offset: 3px; }
+    .hint { margin-top: 10px; color: var(--muted); font-size: 13px; line-height: 1.55; }
+    .draw {
+      display: block;
+      width: 100%;
+      min-height: 48px;
+      margin-top: 20px;
+      padding: 10px 16px;
+      border: 0;
+      border-radius: 12px;
+      background: var(--blue);
+      color: white;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 140ms ease, opacity 140ms ease;
+    }
+    .draw:not(:disabled):hover { opacity: .9; }
+    .draw:not(:disabled):active { transform: scale(.98); }
+    .draw:disabled { background: #e9edf5; color: #5c6b85; cursor: default; }
+    .draw-note { min-height: 20px; margin-top: 9px; text-align: center; color: var(--muted); font-size: 13px; line-height: 20px; }
+
+    .zone + .zone { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+    .zone-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; }
+    .zone-name { font-size: 15px; }
+    .teams { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .zone .teams { margin-top: 10px; }
+    .team {
+      min-width: 0;
+      overflow: hidden;
+      --team-bg: #edf3ff;
+      --team-line: #dce7ff;
+      --team-color: #1b47ad;
+      border: 1px solid var(--team-line);
+      border-radius: 14px;
+    }
+    .team + .team { --team-bg: #ebf4f7; --team-line: #d9e8ed; --team-color: #1e5265; }
+    .team-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--team-bg);
+      padding: 13px 14px;
+      color: var(--team-color);
+      border-bottom: 1px solid var(--team-line);
+    }
+    h3, h4 { margin: 0; font-size: 16px; font-weight: 800; }
+    .team-count { font-size: 13px; font-weight: 700; white-space: nowrap; }
+    .members { display: grid; gap: 7px; margin: 0; padding: 10px; list-style: none; }
+    .members li {
+      display: flex;
+      align-items: center;
+      min-width: 0;
+      min-height: 42px;
+      padding: 9px 10px;
+      overflow-wrap: anywhere;
+      border-radius: 7px;
+      background: #f4f7fc;
+      font-weight: 600;
+      font-size: 14px;
+      line-height: 1.4;
+      animation: enter 240ms ease-out both;
+    }
+    .members li.empty { background: white; border: 1px dashed #dbe3ef; }
+    .members li.empty::before { content: ""; width: 26px; height: 3px; border-radius: 4px; background: #e0e7f2; }
+    .results[data-drawn] .members li { animation-delay: calc(var(--row) * 22ms); }
+
+    @keyframes enter {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @media (min-width: 560px) {
+      main { width: min(100% - 56px, 1120px); }
+      .teams { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (min-width: 860px) {
+      main { padding-top: 62px; }
+      .masthead { margin-bottom: 30px; padding-bottom: 28px; }
+      .layout { grid-template-columns: minmax(0, .82fr) minmax(0, 1.48fr); gap: 20px; }
+      .panel { padding: 24px; }
+      textarea { min-height: 218px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="masthead">
+      <div>
+        <h1>随机分组</h1>
+        <p>录入玩家名单，一键抽签。</p>
+      </div>
+      <p class="format">每赛区两组 · 每组 5 人</p>
+    </header>
+
+    <div class="layout">
+      <section class="panel" aria-labelledby="roster-title">
+        <div class="panel-head">
+          <h2 id="roster-title">玩家名单</h2>
+          <span class="count" id="player-count">0 人</span>
+        </div>
+        <form id="draw-form">
+          <label for="player-ids">玩家 ID</label>
+          <textarea id="player-ids" rows="8" aria-describedby="id-hint draw-note" spellcheck="false" placeholder="例如&#10;北极星&#10;Ming_02&#10;Blue Sky"></textarea>
+          <p class="hint" id="id-hint">每行一个 ID，可批量粘贴。重复 ID 只计一次。</p>
+          <button class="draw" type="submit" disabled>随机分组</button>
+          <p class="draw-note" id="draw-note" role="status">还差 10 人可分组</p>
+        </form>
+      </section>
+
+      <section class="panel results" aria-labelledby="results-title">
+        <div class="panel-head">
+          <h2 id="results-title">分组结果</h2>
+          <p class="status" id="draw-status" role="status">等待分组</p>
+        </div>
+        <section class="zone" aria-labelledby="zone-one">
+          <h3 class="zone-name" id="zone-one">第一赛区</h3>
+          <div class="teams">
+            <section class="team" aria-labelledby="zone-one-team-one">
+              <header class="team-head">
+                <h4 id="zone-one-team-one">第一组</h4>
+                <span class="team-count">0 / 5 人</span>
+              </header>
+              <ul class="members" aria-label="第一赛区第一组成员"></ul>
+            </section>
+            <section class="team" aria-labelledby="zone-one-team-two">
+              <header class="team-head">
+                <h4 id="zone-one-team-two">第二组</h4>
+                <span class="team-count">0 / 5 人</span>
+              </header>
+              <ul class="members" aria-label="第一赛区第二组成员"></ul>
+            </section>
+          </div>
+        </section>
+        <section class="zone" aria-labelledby="zone-two">
+          <div class="zone-head">
+            <h3 class="zone-name" id="zone-two">第二赛区</h3>
+            <p class="count" id="zone-two-note">还差 20 人可凑齐两个赛区</p>
+          </div>
+          <div class="teams" id="zone-two-teams" hidden>
+            <section class="team" aria-labelledby="zone-two-team-one">
+              <header class="team-head">
+                <h4 id="zone-two-team-one">第一组</h4>
+                <span class="team-count">0 / 5 人</span>
+              </header>
+              <ul class="members" aria-label="第二赛区第一组成员"></ul>
+            </section>
+            <section class="team" aria-labelledby="zone-two-team-two">
+              <header class="team-head">
+                <h4 id="zone-two-team-two">第二组</h4>
+                <span class="team-count">0 / 5 人</span>
+              </header>
+              <ul class="members" aria-label="第二赛区第二组成员"></ul>
+            </section>
+          </div>
+        </section>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const teamSize = 5;
+    const zoneSize = teamSize * 2;
+    const fullDrawSize = zoneSize * 2;
+    const form = document.querySelector('#draw-form');
+    const input = document.querySelector('#player-ids');
+    const button = form.querySelector('button');
+    const playerCount = document.querySelector('#player-count');
+    const drawNote = document.querySelector('#draw-note');
+    const results = document.querySelector('.results');
+    const drawStatus = document.querySelector('#draw-status');
+    const zoneTwoNote = document.querySelector('#zone-two-note');
+    const zoneTwoTeams = document.querySelector('#zone-two-teams');
+    const teams = [...document.querySelectorAll('.team')];
+    let players = [];
+    let hasResult = false;
+
+    function samplePlayers(roster, count) {
+      const pool = [...roster];
+      // 第 i 个位置从尚未抽取的玩家中等概率选一位。
+      for (let i = 0; i < count; i += 1) {
+        const picked = i + Math.floor(Math.random() * (pool.length - i));
+        [pool[i], pool[picked]] = [pool[picked], pool[i]];
+      }
+      return pool.slice(0, count);
+    }
+
+    function renderTeams(selected) {
+      teams.forEach((team, teamIndex) => {
+        const start = teamIndex * teamSize;
+        const members = selected.slice(start, start + teamSize);
+        const rows = Array.from({ length: teamSize }, (_, rowIndex) => {
+          const row = document.createElement('li');
+          row.style.setProperty('--row', rowIndex);
+          if (rowIndex < members.length) {
+            row.dir = 'auto';
+            row.textContent = members[rowIndex];
+          } else {
+            row.classList.add('empty');
+            row.setAttribute('aria-hidden', 'true');
+          }
+          return row;
+        });
+        team.querySelector('.team-count').textContent = members.length + ' / ' + teamSize + ' 人';
+        team.querySelector('.members').replaceChildren(...rows);
+      });
+    }
+
+    function updateRoster() {
+      const entries = input.value.split(/\r\n?|[\n\u2028\u2029]/u)
+        .map(id => id.replace(/^[\s\u200B]+|[\s\u200B]+$/gu, '').normalize('NFC'))
+        .filter(Boolean);
+      const updated = [...new Set(entries)];
+      const changed = players.length !== updated.length || players.some((id, index) => id !== updated[index]);
+      players = updated;
+      playerCount.textContent = players.length + ' 人';
+
+      const missing = zoneSize - players.length;
+      const secondZoneMissing = fullDrawSize - players.length;
+      const drawSize = secondZoneMissing > 0 ? zoneSize : fullDrawSize;
+      button.disabled = missing > 0;
+      drawNote.textContent = missing > 0
+        ? '还差 ' + missing + ' 人可分组'
+        : '本轮将从全部 ' + players.length + ' 人中抽取 ' + drawSize + ' 人';
+      zoneTwoTeams.hidden = secondZoneMissing > 0;
+      zoneTwoNote.hidden = secondZoneMissing <= 0;
+      if (zoneTwoTeams.hidden) {
+        zoneTwoNote.textContent = '还差 ' + secondZoneMissing + ' 人可凑齐两个赛区';
+      }
+
+      if (hasResult && changed) {
+        hasResult = false;
+        results.removeAttribute('data-drawn');
+        drawStatus.textContent = '名单已更新，等待分组';
+        renderTeams([]);
+      }
+      return missing > 0 ? 0 : drawSize;
+    }
+
+    input.addEventListener('input', updateRoster);
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const drawSize = updateRoster();
+      if (drawSize === 0) return;
+
+      hasResult = true;
+      results.setAttribute('data-drawn', '');
+      renderTeams(samplePlayers(players, drawSize));
+      drawStatus.textContent = '已从 ' + players.length + ' 人中抽出 ' + drawSize + ' 人';
+    });
+
+    renderTeams([]);
+    updateRoster();
+  </script>
+</body>
+</html>
